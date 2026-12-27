@@ -8,6 +8,7 @@ import 'package:bluebubbles/app/layouts/conversation_view/pages/conversation_vie
 import 'package:bluebubbles/app/layouts/settings/widgets/settings_widgets.dart';
 import 'package:bluebubbles/database/models.dart';
 import 'package:bluebubbles/services/services.dart';
+import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -22,22 +23,28 @@ import 'conversation_search_field.dart';
 
 class SearchResult {
   final String search;
-  final String chatGuidFilter;
   final SearchMode mode;
   final List<SearchResultItem> results;
+
+  /// How many matches have been read so far, which is where the next page starts.
+  int fetched = 0;
+  bool hasMore = false;
 
   SearchResult({
     required this.search,
     required this.mode,
     required this.results,
-    this.chatGuidFilter = "",
   });
 }
 
 class SearchView extends StatefulWidget {
   const SearchView({
     super.key,
+    this.chat,
   });
+
+  /// Searches only this chat to start with. Removing the chat filter widens the search to every chat.
+  final Chat? chat;
 
   @override
   SearchViewState createState() => SearchViewState();
@@ -47,7 +54,6 @@ class SearchViewState extends State<SearchView> with ThemeHelpers {
   final TextEditingController textEditingController = TextEditingController();
   final SlidingUpPanelController panelController = SlidingUpPanelController();
   final FocusNode focusNode = FocusNode();
-  final List<SearchResult> pastSearches = [];
 
   final Rx<SearchResult?> currentSearch = Rx<SearchResult?>(null);
   final RxBool noResults = false.obs;
@@ -55,7 +61,7 @@ class SearchViewState extends State<SearchView> with ThemeHelpers {
   final Rx<String?> currentSearchTerm = Rx<String?>(null);
   final RxBool local = false.obs;
   final RxBool network = true.obs;
-  final Rx<Chat?> selectedChat = Rx<Chat?>(null);
+  late final Rx<Chat?> selectedChat = Rx<Chat?>(widget.chat);
   final Rx<Handle?> selectedHandle = Rx<Handle?>(null);
   final RxBool isFromMe = false.obs;
   final RxBool isNotFromMe = false.obs;
@@ -75,62 +81,68 @@ class SearchViewState extends State<SearchView> with ThemeHelpers {
         noResults.value = false;
       }
     });
+
+    if (widget.chat != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) focusNode.requestFocus();
+      });
+    }
   }
+
+  String _chatTitle(Chat chat) => ChatsSvc.getChatState(chat.guid)?.title.value ?? chat.getTitle();
 
   Future<void> search(String newSearch) async {
     if (isSearching.value || isNullOrEmpty(newSearch) || newSearch.length < 3) return;
     focusNode.unfocus();
     noResults.value = false;
     currentSearchTerm.value = newSearch;
-
-    // If we've already searched for the results and there are none, set no results and return
-    if (pastSearches
-            .firstWhereOrNull(
-              (e) => e.search == newSearch && e.mode == (local.value ? SearchMode.local : SearchMode.network),
-            )
-            ?.results
-            .isEmpty ??
-        false) {
-      noResults.value = true;
-      return;
-    }
-
-    isSearching.value = true;
+    currentSearch.value = null;
 
     final search = SearchResult(
-      search: currentSearchTerm.value!,
+      search: newSearch,
       mode: local.value ? SearchMode.local : SearchMode.network,
       results: [],
     );
-
-    if (local.value) {
-      search.results.addAll(
-        await SearchQueryHelper.runLocal(
-          term: currentSearchTerm.value!,
-          selectedChat: selectedChat.value,
-          selectedHandle: selectedHandle.value,
-          isFromMe: isFromMe.value,
-          isNotFromMe: isNotFromMe.value,
-          sinceDate: sinceDate.value,
-        ),
-      );
-    } else {
-      search.results.addAll(
-        await SearchQueryHelper.runNetwork(
-          term: currentSearchTerm.value!,
-          selectedChat: selectedChat.value,
-          selectedHandle: selectedHandle.value,
-          isFromMe: isFromMe.value,
-          isNotFromMe: isNotFromMe.value,
-          sinceDate: sinceDate.value,
-        ),
-      );
-    }
-
-    pastSearches.add(search);
-    isSearching.value = false;
+    if (!await _loadPage(search)) return;
     noResults.value = search.results.isEmpty;
     currentSearch.value = search;
+  }
+
+  /// Adds the next page of matches to [search]. False when it failed or the filters changed while it ran.
+  Future<bool> _loadPage(SearchResult search) async {
+    final previous = currentSearch.value;
+    isSearching.value = true;
+    try {
+      final run = search.mode == SearchMode.local ? SearchQueryHelper.runLocal : SearchQueryHelper.runNetwork;
+      final page = await run(
+        term: search.search,
+        selectedChat: selectedChat.value,
+        selectedHandle: selectedHandle.value,
+        isFromMe: isFromMe.value,
+        isNotFromMe: isNotFromMe.value,
+        sinceDate: sinceDate.value,
+        offset: search.fetched,
+      );
+      // Changing a filter clears both, and these matches are for the old one
+      if (!mounted || !isSearching.value || currentSearch.value != previous) return false;
+      search.results.addAll(page.items);
+      search.fetched += page.fetched;
+      search.hasMore = page.hasMore;
+      return true;
+    } catch (e, s) {
+      Logger.error("Failed to search messages", error: e, trace: s, tag: "SearchView");
+      showSnackbar("Error", "Search failed. Check the connection to your Mac and try again.",
+          type: SnackbarType.error);
+      return false;
+    } finally {
+      if (mounted) isSearching.value = false;
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final search = currentSearch.value;
+    if (search == null || !search.hasMore || isSearching.value) return;
+    if (await _loadPage(search)) currentSearch.refresh();
   }
 
   @override
@@ -158,7 +170,7 @@ class SearchViewState extends State<SearchView> with ThemeHelpers {
           },
           child: Stack(children: [
             SettingsScaffold(
-              title: "Search",
+              title: selectedChat.value == null ? "Search" : "Search in ${_chatTitle(selectedChat.value!)}",
               initialHeader: null,
               iosSubtitle: iosSubtitle,
               materialSubtitle: materialSubtitle,
@@ -302,7 +314,7 @@ class SearchViewState extends State<SearchView> with ThemeHelpers {
                           child: Center(child: Text("No results found!", style: context.theme.textTheme.bodyLarge))),
                   ]),
                 ),
-                if (!isSearching.value && currentSearch.value != null)
+                if (currentSearch.value != null)
                   SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -366,7 +378,12 @@ class SearchViewState extends State<SearchView> with ThemeHelpers {
                             title: RichText(
                               text: TextSpan(
                                 children: MessageHelper.buildEmojiText(
-                                  ChatsSvc.getChatState(chat.guid)?.title.value ?? chat.getTitle(),
+                                  // Every row is the same chat when searching in one, so say who sent it instead
+                                  selectedChat.value == null
+                                      ? _chatTitle(chat)
+                                      : (message.isFromMe ?? false)
+                                          ? "You"
+                                          : message.getHandle()?.displayName ?? _chatTitle(chat),
                                   context.theme.textTheme.bodyLarge!,
                                 ),
                               ),
@@ -413,7 +430,19 @@ class SearchViewState extends State<SearchView> with ThemeHelpers {
                       },
                       childCount: currentSearch.value!.results.length,
                     ),
-                  )
+                  ),
+                if (currentSearch.value?.hasMore ?? false)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                      child: Center(
+                        child: TextButton(
+                          onPressed: isSearching.value ? null : _loadMore,
+                          child: Text(isSearching.value ? "Loading..." : "Show older matches"),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
             SlidingUpPanelWidget(

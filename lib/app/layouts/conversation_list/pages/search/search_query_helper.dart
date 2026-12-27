@@ -7,13 +7,14 @@ import 'package:objectbox/src/native/query/query.dart' as obx;
 import 'search_models.dart';
 
 class SearchQueryHelper {
-  static Future<List<SearchResultItem>> runLocal({
+  static Future<SearchPage> runLocal({
     required String term,
     required Chat? selectedChat,
     required Handle? selectedHandle,
     required bool isFromMe,
     required bool isNotFromMe,
     required DateTime? sinceDate,
+    int offset = 0,
   }) async {
     obx.Condition<Message> condition = Message_.text
         .contains(term, caseSensitive: false)
@@ -39,7 +40,8 @@ class SearchQueryHelper {
     }
 
     final query = qBuilder.order(Message_.dateCreated, flags: Order.descending).build();
-    query.limit = 50;
+    query.limit = SearchPage.size;
+    query.offset = offset;
     final results = await query.findAsync();
     query.close();
 
@@ -55,16 +57,17 @@ class SearchQueryHelper {
       if (chat == null) return;
       items.add(SearchResultItem(chat: chat, message: messages[index]));
     });
-    return items;
+    return SearchPage(items: items, fetched: results.length);
   }
 
-  static Future<List<SearchResultItem>> runNetwork({
+  static Future<SearchPage> runNetwork({
     required String term,
     required Chat? selectedChat,
     required Handle? selectedHandle,
     required bool isFromMe,
     required bool isNotFromMe,
     required DateTime? sinceDate,
+    int offset = 0,
   }) async {
     final whereClause = <Map<String, dynamic>>[
       {
@@ -99,7 +102,8 @@ class SearchQueryHelper {
     }
 
     final results = await MessagesService.getMessages(
-      limit: 50,
+      limit: SearchPage.size,
+      offset: offset,
       after: sinceDate?.millisecondsSinceEpoch,
       withChats: true,
       withHandles: true,
@@ -111,6 +115,7 @@ class SearchQueryHelper {
     final itemChats = <Chat>[];
     final itemMessages = <Message>[];
     for (final item in results) {
+      if ((item['chats'] as List?)?.isEmpty ?? true) continue;
       itemChats.add(Chat.fromMap(item['chats'][0]));
       itemMessages.add(Message.fromMap(item));
     }
@@ -123,6 +128,6 @@ class SearchQueryHelper {
       final chat = dbChats.firstWhereOrNull((e) => e.guid == itemChats[i].guid) ?? itemChats[i];
       items.add(SearchResultItem(chat: chat, message: itemMessages[i]));
     }
-    return items;
+    return SearchPage(items: items, fetched: results.length);
   }
 }

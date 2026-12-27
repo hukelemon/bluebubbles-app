@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:bluebubbles/app/layouts/conversation_list/pages/search/search_view.dart';
 import 'package:bluebubbles/app/layouts/chat_creator/new_chat_creator.dart';
 import 'package:bluebubbles/app/state/chat_state_scope.dart';
 import 'package:bluebubbles/helpers/helpers.dart';
@@ -10,6 +11,27 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:universal_io/io.dart';
+
+/// Opens search limited to the open chat.
+class SearchChatButton extends StatelessWidget {
+  const SearchChatButton({super.key, required this.controller, this.color});
+
+  final ConversationViewController controller;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final iOS = SettingsSvc.settings.skin.value == Skins.iOS;
+    return IconButton(
+      icon: Icon(
+        iOS ? CupertinoIcons.search : Icons.search,
+        color: color ?? context.theme.colorScheme.primary,
+      ),
+      tooltip: "Search this chat",
+      onPressed: () => NavigationSvc.push(context, SearchView(chat: controller.chat)),
+    );
+  }
+}
 
 class ManualMark extends StatefulWidget {
   const ManualMark({super.key, required this.controller});
