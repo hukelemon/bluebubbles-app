@@ -193,7 +193,8 @@ Future<({int messages, int missing, String directory})?> _writeArchive(
 
 String _mediaTag(String? type, String source, String original, String name) => switch (type) {
       "image" => '<a href="$original"><img loading="lazy" src="$source" alt="${_escape(name)}"></a>',
-      "video" => '<video controls preload="none" src="$source"></video><a class="s" href="$original">${_escape(name)}</a>',
+      "video" => '<video controls preload="none" src="$source"></video>'
+          '<a class="s" href="$original">${_escape(name)}</a>',
       "audio" => '<audio controls preload="none" src="$source"></audio>',
       _ => '<div><a href="$original">${_escape(name)}</a></div>',
     };
