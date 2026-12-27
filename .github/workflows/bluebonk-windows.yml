@@ -1,0 +1,82 @@
+name: BlueBonk Windows
+
+# Checks and builds the Windows installer on every push to the working branch. Unsigned, and never published as a release:
+# the installer is the run's artifact.
+
+on:
+  push:
+    branches: [lifetime-archive]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bluebonk-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.0"
+  FVM_VERSION: "4.3.2"
+
+jobs:
+  analyze:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Flutter
+        uses: ./.github/actions/setup-flutter
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          fvm-version: ${{ env.FVM_VERSION }}
+
+      - name: Write .env
+        run: echo "KLIPY_API_KEY=" > .env
+
+      - name: Analyze
+        run: fvm flutter analyze --no-pub --no-fatal-infos
+
+  windows:
+    needs: analyze
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Support long paths
+        run: git config --system core.longpaths true
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Flutter
+        uses: ./.github/actions/setup-flutter
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          fvm-version: ${{ env.FVM_VERSION }}
+
+      - name: Write .env
+        run: echo "KLIPY_API_KEY=" > .env
+        shell: bash
+
+      - name: Cache native build downloads
+        uses: ./.github/actions/cache-native-deps
+
+      - name: Build
+        run: fvm flutter build windows --release -v --no-pub
+        shell: pwsh
+
+      - name: Package installer
+        run: .\windows\build.ps1 -Phase Package
+        shell: pwsh
+
+      - name: Upload installer
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: BlueBonk-installer
+          path: windows/bluebonk_installer.exe
+          if-no-files-found: error
+          retention-days: 30
