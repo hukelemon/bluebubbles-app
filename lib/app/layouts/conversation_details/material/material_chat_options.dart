@@ -482,7 +482,7 @@ class ExpressiveChatOptions extends StatelessWidget {
         build: (context) => M3EListTile(
           icon: Icons.note_outlined,
           title: "Download chat transcript",
-          supportingText: kIsDesktop ? "Left click for text, right click for PDF" : "Tap for text, hold for PDF",
+          supportingText: kIsDesktop ? "Left click for text, with or without photos. Right click for PDF" : "Tap for text, hold for PDF",
           onTap: () => _downloadTranscript(context, asPdf: false),
           onLongPress: () => _downloadTranscript(context, asPdf: true),
         ),
@@ -605,8 +605,14 @@ class ExpressiveChatOptions extends StatelessWidget {
   }
 
   Future<void> _downloadTranscript(BuildContext context, {required bool asPdf}) async {
-    final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
+    final date = await showTimeframePicker("Select Timeframe", context,
+        additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
     if (date == null || !context.mounted) return;
+    if (!asPdf) {
+      final includeMedia = await askIncludeMedia(context);
+      if (includeMedia == null || !context.mounted) return;
+      if (includeMedia) return exportChatArchive(context, chat, since: date);
+    }
     showDialog(
       context: context,
       barrierDismissible: false,

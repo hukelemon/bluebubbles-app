@@ -21,9 +21,20 @@ img,video{display:block;max-width:100%;max-height:480px;border-radius:12px;margi
 .me img,.me video{margin-left:auto}
 ''';
 
-/// Syncs [chat]'s whole history from the server, then writes it to the save folder as a web page with its media beside
-/// it. Nothing is written when the sync fails, so an archive is never silently cut short.
-Future<void> exportChatArchive(BuildContext context, Chat chat) async {
+/// Asks whether a transcript should come with its photos and videos. Null when dismissed.
+Future<bool?> askIncludeMedia(BuildContext context) => showBBListSelector<bool>(
+      context: context,
+      title: "What to save",
+      options: const [
+        BBListSelectorOption(label: "Text only", value: false),
+        BBListSelectorOption(label: "Text with photos and videos", value: true),
+      ],
+    );
+
+/// Syncs [chat]'s history from the server, all of it or back to [since], then writes it to the save folder as a web page
+/// and a text file with its media beside them. Nothing is written when the sync fails, so an archive is never silently
+/// cut short.
+Future<void> exportChatArchive(BuildContext context, Chat chat, {DateTime? since}) async {
   final downloadMissing = await showBBListSelector<bool>(
     context: context,
     title: "Photos and videos to include",
@@ -40,13 +51,13 @@ Future<void> exportChatArchive(BuildContext context, Chat chat) async {
     builder: (_) => ChatSyncDialog(
       chat: chat,
       initialMessage: "Syncing messages...",
-      start: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      start: (since ?? DateTime.fromMillisecondsSinceEpoch(0)).toUtc(),
       end: DateTime.now().toUtc(),
     ),
   );
   if (!context.mounted) return;
   if (synced != true) {
-    showSnackbar("Error", "The full history didn't sync, so no archive was made", type: SnackbarType.error);
+    showSnackbar("Error", "The messages didn't all sync, so nothing was saved", type: SnackbarType.error);
     return;
   }
 
@@ -72,6 +83,7 @@ Future<void> exportChatArchive(BuildContext context, Chat chat) async {
   try {
     final result = await _writeArchive(
       chat,
+      since: since,
       downloadMissing: downloadMissing,
       onProgress: (text) {
         if (dialogOpen) status.value = text;
@@ -96,12 +108,13 @@ Future<void> exportChatArchive(BuildContext context, Chat chat) async {
 /// Null when cancelled, in which case the partial folder is removed.
 Future<({int messages, int missing, String directory})?> _writeArchive(
   Chat chat, {
+  DateTime? since,
   required bool downloadMissing,
   required void Function(String) onProgress,
   required bool Function() isCancelled,
 }) async {
   final messages = (await Chat.getMessagesAsync(chat, limit: 0, includeDeleted: true))
-      .where((m) => m.dateCreated != null)
+      .where((m) => m.dateCreated != null && (since == null || m.dateCreated!.isAfter(since)))
       .toList()
     ..sort((a, b) => a.dateCreated!.compareTo(b.dateCreated!));
 
@@ -112,6 +125,7 @@ Future<({int messages, int missing, String directory})?> _writeArchive(
   await media.create(recursive: true);
 
   final sink = File(p.join(directory.path, "index.html")).openWrite();
+  final text = File(p.join(directory.path, "transcript.txt")).openWrite();
   int missing = 0;
   int mediaIndex = 0;
   bool finished = false;
@@ -126,6 +140,7 @@ Future<({int messages, int missing, String directory})?> _writeArchive(
       if (i % 100 == 0) {
         onProgress("Writing message ${i + 1} of ${messages.length}...");
         await sink.flush();
+        await text.flush();
         await Future<void>.delayed(Duration.zero);
       }
 
@@ -138,8 +153,10 @@ Future<({int messages, int missing, String directory})?> _writeArchive(
       }
 
       final time = DateFormat.jm().format(date);
+      final stampText = DateFormat("yyyy-MM-dd h:mm a").format(date);
       if (m.isGroupEvent || m.isReaction) {
         sink.write('<div class="n">${_escape(m.getNotificationText(withSender: true))} · $time</div>\n');
+        text.writeln("[$stampText] ${m.getNotificationText(withSender: true)}");
         continue;
       }
 
@@ -158,10 +175,12 @@ Future<({int messages, int missing, String directory})?> _writeArchive(
         if (file?.path == null || !await File(file!.path!).exists()) {
           missing++;
           sink.write('<div class="s">[Not included: ${_escape(name)}]</div>');
+          text.writeln("[$stampText] $sender: [not included: $name]");
           continue;
         }
         final fileName = "${(++mediaIndex).toString().padLeft(6, "0")}_${_safeName(name)}";
         await File(file.path!).copy(p.join(media.path, fileName));
+        text.writeln("[$stampText] $sender: [media/$fileName]");
 
         // Browsers can't show HEIC or TIFF, so when the app has a converted copy the page shows that one instead
         String shown = fileName;
@@ -174,11 +193,11 @@ Future<({int messages, int missing, String directory})?> _writeArchive(
             "media/${Uri.encodeComponent(fileName)}", name));
       }
 
-      final text = m.fullText.replaceAll("\uFFFC", "").trim();
-      if (text.isNotEmpty) {
-        sink.write('<div class="b">${_escape(text)}</div>');
-      } else if (m.dbAttachments.isEmpty) {
-        sink.write('<div class="b">${_escape(m.getNotificationText())}</div>');
+      String body = m.fullText.replaceAll("\uFFFC", "").trim();
+      if (body.isEmpty && m.dbAttachments.isEmpty) body = m.getNotificationText();
+      if (body.isNotEmpty) {
+        sink.write('<div class="b">${_escape(body)}</div>');
+        text.writeln("[$stampText] $sender: $body");
       }
       sink.write("</div>\n");
     }
@@ -186,6 +205,7 @@ Future<({int messages, int missing, String directory})?> _writeArchive(
     finished = true;
   } finally {
     await sink.close();
+    await text.close();
     if (!finished) await directory.delete(recursive: true);
   }
   return (messages: messages.length, missing: missing, directory: directory.path);

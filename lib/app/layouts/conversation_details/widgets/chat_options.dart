@@ -555,7 +555,7 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
         build: (context) => SettingsTile(
           title: "Download Chat Transcript",
           subtitle: kIsDesktop
-              ? "Left click for a plaintext transcript\nRight click for a PDF transcript"
+              ? "Left click for text, with or without photos\nRight click for a PDF transcript"
               : "Tap for a plaintext transcript\nTap and hold for a PDF transcript",
           isThreeLine: true,
           leading: const SettingsLeadingIcon(
@@ -564,8 +564,12 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
             containerColor: Colors.brown,
           ),
           onTap: () async {
-            final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
-            if (date == null) return;
+            final date = await showTimeframePicker("Select Timeframe", context,
+                additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
+            if (date == null || !context.mounted) return;
+            final includeMedia = await askIncludeMedia(context);
+            if (includeMedia == null || !context.mounted) return;
+            if (includeMedia) return exportChatArchive(context, chat, since: date);
             showDialog(
               context: context,
               builder: (context) => AlertDialog(
@@ -610,7 +614,8 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
             showSnackbar("Success", "Saved transcript to $filePath", type: SnackbarType.success);
           },
           onLongPress: () async {
-            final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
+            final date = await showTimeframePicker("Select Timeframe", context,
+                additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
             if (date == null) return;
             showDialog(
               context: context,
