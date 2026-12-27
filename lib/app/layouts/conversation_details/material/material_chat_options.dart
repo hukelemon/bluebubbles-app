@@ -1,5 +1,6 @@
 import 'package:bluebubbles/app/components/m3e/m3e.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/chat_archive_export.dart';
+import 'package:bluebubbles/app/layouts/conversation_details/chat_full_sync.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/chat_sync_dialog.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/pages/chat_stats/chat_stats_page.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/sync_time_range_dialog.dart';
@@ -434,6 +435,15 @@ class ExpressiveChatOptions extends StatelessWidget {
             }
             showSnackbar("Notice", "Fetched details!");
           },
+        ),
+      ),
+      _OptionRow(
+        enabled: !kIsWeb,
+        build: (context) => M3EListTile(
+          icon: Icons.cloud_download_outlined,
+          title: "Sync entire chat",
+          supportingText: "Every message, photo, video and file in this chat only",
+          onTap: () => syncEntireChat(context, chat),
         ),
       ),
       _OptionRow(

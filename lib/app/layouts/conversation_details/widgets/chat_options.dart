@@ -1,4 +1,5 @@
 import 'package:bluebubbles/app/layouts/conversation_details/chat_archive_export.dart';
+import 'package:bluebubbles/app/layouts/conversation_details/chat_full_sync.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/chat_sync_dialog.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/pages/chat_stats/chat_stats_page.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/sync_time_range_dialog.dart';
@@ -499,6 +500,19 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
             }
             showSnackbar("Notice", "Fetched details!");
           },
+        ),
+      ),
+      _OptionRow(
+        enabled: !kIsWeb,
+        build: (context) => SettingsTile(
+          title: "Sync Entire Chat",
+          subtitle: "Every message, photo, video and file in this chat only",
+          leading: const SettingsLeadingIcon(
+            iosIcon: CupertinoIcons.cloud_download,
+            materialIcon: Icons.cloud_download_outlined,
+            containerColor: Colors.blue,
+          ),
+          onTap: () => syncEntireChat(context, chat),
         ),
       ),
       _OptionRow(
