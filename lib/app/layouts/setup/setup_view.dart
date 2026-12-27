@@ -22,7 +22,7 @@ class SetupViewController extends StatefulController {
   bool skipEmptyChats = true;
   bool saveToDownloads = false;
   bool syncGroupChatIcons = false;
-  int? syncTimeFilter = 15552000000; // 6 months in milliseconds (default)
+  int? syncTimeFilter; // all time
   String error = "";
   bool obscurePass = true;
 
@@ -54,6 +54,13 @@ class SetupView extends StatefulWidget {
 class _SetupViewState extends State<SetupView> {
   final controller = Get.put(SetupViewController(), permanent: true);
 
+  /// The socket drops whenever the server is too busy reading messages to answer it, which a big sync makes happen.
+  /// The sync doesn't use the socket and reports its own failures, so that's no reason to send the user back.
+  bool get _syncUnderway {
+    final status = SyncSvc.fullSyncManager?.status.value;
+    return status == SyncStatus.IN_PROGRESS || status == SyncStatus.COMPLETED_SUCCESS;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -62,7 +69,8 @@ class _SetupViewState extends State<SetupView> {
       if (event == SocketState.error &&
           !SettingsSvc.settings.finishedSetup.value &&
           controller.pageController.hasClients &&
-          controller.currentPage > controller.pageOfNoReturn) {
+          controller.currentPage > controller.pageOfNoReturn &&
+          !_syncUnderway) {
         showDialog(
           context: context,
           barrierDismissible: false,

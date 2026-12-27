@@ -316,9 +316,9 @@ class _TimeFilterDropdownState extends CustomState<TimeFilterDropdown, int?, Set
     '1 week': 604800000, // 7 days
     '1 month': 2592000000, // 30 days
     '3 months': 7776000000, // 90 days
-    '6 months': 15552000000, // 180 days (default)
+    '6 months': 15552000000, // 180 days
     '1 year': 31536000000, // 365 days
-    'All time': null, // No filter
+    'All time': null, // No filter (default)
   };
 
   late int? selectedValue;
