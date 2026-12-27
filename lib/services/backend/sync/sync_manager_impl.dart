@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:bluebubbles/helpers/types/constants.dart';
 import 'package:bluebubbles/utils/logger/logger.dart';
 import 'package:get/get.dart';
 import 'package:bluebubbles/services/backend/filesystem/filesystem_service.dart';
@@ -127,12 +128,12 @@ abstract class SyncManager {
   }
 
   Future<void> saveToDownloads() async {
-    addToOutput("Saving logs to downloads folder...");
+    addToOutput("Saving logs...");
     final List<String> text = output.map((e) => e.message).toList();
     if (text.isNotEmpty) {
       final now = DateTime.now().toLocal();
       final filePath = p.join(await FilesystemSvc.downloadsDirectory,
-          "BlueBubbles-sync-${now.year}${now.month}${now.day}_${now.hour}${now.minute}${now.second}.txt");
+          "$appName-sync-${now.year}${now.month}${now.day}_${now.hour}${now.minute}${now.second}.txt");
       File file = File(filePath);
       await file.create(recursive: true);
       await file.writeAsString(text.join('\n'));

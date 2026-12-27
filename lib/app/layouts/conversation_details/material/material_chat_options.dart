@@ -637,7 +637,7 @@ class ExpressiveChatOptions extends StatelessWidget {
       await file.create(recursive: true);
       await file.writeAsString(lines.join('\n'));
       if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
-      showSnackbar("Success", "Saved transcript to the downloads folder", type: SnackbarType.success);
+      showSnackbar("Success", "Saved transcript to $filePath", type: SnackbarType.success);
       return;
     }
 
@@ -708,6 +708,6 @@ class ExpressiveChatOptions extends StatelessWidget {
     await file.create(recursive: true);
     await file.writeAsBytes(await doc.save());
     if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
-    showSnackbar("Success", "Saved transcript to the downloads folder", type: SnackbarType.success);
+    showSnackbar("Success", "Saved transcript to $filePath", type: SnackbarType.success);
   }
 }

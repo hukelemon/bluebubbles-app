@@ -21,8 +21,8 @@ img,video{display:block;max-width:100%;max-height:480px;border-radius:12px;margi
 .me img,.me video{margin-left:auto}
 ''';
 
-/// Syncs [chat]'s whole history from the server, then writes it to the downloads folder as a web page with its media
-/// beside it. Nothing is written when the sync fails, so an archive is never silently cut short.
+/// Syncs [chat]'s whole history from the server, then writes it to the save folder as a web page with its media beside
+/// it. Nothing is written when the sync fails, so an archive is never silently cut short.
 Future<void> exportChatArchive(BuildContext context, Chat chat) async {
   final downloadMissing = await showBBListSelector<bool>(
     context: context,

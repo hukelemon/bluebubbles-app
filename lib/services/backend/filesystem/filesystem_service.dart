@@ -2,6 +2,7 @@ import 'package:bluebubbles/helpers/helpers.dart';
 import 'package:bluebubbles/helpers/backend/startup_tasks.dart';
 import 'package:bluebubbles/database/database.dart';
 import 'package:bluebubbles/services/backend/java_dart_interop/method_channel_service.dart';
+import 'package:bluebubbles/services/backend/settings/settings_service.dart';
 import 'package:characters/characters.dart';
 import 'package:crypto/crypto.dart';
 import 'package:collection/collection.dart';
@@ -15,6 +16,7 @@ import 'package:io/io.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:path_provider_windows/path_provider_windows.dart';
 import 'package:slugify/slugify.dart';
 import 'package:universal_io/io.dart';
 import 'package:get_it/get_it.dart';
@@ -34,13 +36,21 @@ class FilesystemService {
   late final Uint8List unplayableVideoIcon;
   final RxBool fontExistsOnDisk = false.obs;
 
-  /// The platform downloads directory. On Android returns [androidDownloadsPath];
-  /// on desktop resolves via path_provider.
+  /// Where files the user saves go. On Android that's [androidDownloadsPath]. On desktop it's the folder picked in
+  /// settings or, if there is none or it's gone (say, on an unplugged drive), the Windows desktop or the Linux
+  /// downloads folder.
   Future<String> get downloadsDirectory async {
     if (kIsWeb) throw "Cannot get downloads directory on web!";
 
     String filePath = androidDownloadsPath;
     if (kIsDesktop) {
+      final chosen = SettingsSvc.settings.desktopSaveLocation.value;
+      if (chosen.isNotEmpty && await Directory(chosen).exists()) return chosen;
+      if (Platform.isWindows) {
+        // Asks Windows rather than assuming a path, since OneDrive often moves the desktop
+        final desktop = await PathProviderWindows().getPath(WindowsKnownFolder.Desktop);
+        if (desktop != null && await Directory(desktop).exists()) return desktop;
+      }
       filePath = (await getDownloadsDirectory())!.path;
     }
 
@@ -276,7 +286,6 @@ class FilesystemService {
     final String filename = basename(file.path);
 
     if (kIsDesktop) {
-      // On desktop, path_provider resolves the real OS Downloads folder.
       final String downloadsDir = await downloadsDirectory;
       final String newPath = join(downloadsDir, filename);
       await file.copy(newPath);

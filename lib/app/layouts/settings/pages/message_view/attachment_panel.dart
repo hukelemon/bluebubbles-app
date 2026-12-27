@@ -14,6 +14,33 @@ class AttachmentPanel extends StatefulWidget {
 }
 
 class _AttachmentPanelState extends State<AttachmentPanel> with ThemeHelpers {
+  /// The folder in use, which isn't always the one picked: that one may be gone.
+  final RxString _saveLocation = "".obs;
+
+  @override
+  void initState() {
+    super.initState();
+    if (kIsDesktop) _loadSaveLocation();
+  }
+
+  Future<void> _loadSaveLocation() async {
+    final location = await FilesystemSvc.downloadsDirectory;
+    if (mounted) _saveLocation.value = location;
+  }
+
+  Future<void> _pickSaveLocation() async {
+    final location = await FilePicker.getDirectoryPath(
+      initialDirectory: _saveLocation.value,
+      dialogTitle: 'Choose where to save files',
+      windowsOptions: const WindowsOptions(lockParentWindow: true),
+      linuxOptions: const LinuxOptions(lockParentWindow: true),
+    );
+    if (location == null) return;
+    SettingsSvc.settings.desktopSaveLocation.value = location;
+    await SettingsSvc.settings.saveOneAsync('desktopSaveLocation');
+    await _loadSaveLocation();
+  }
+
   /// One multi-attachment layout picker row (iOS shows the title as its own tile, like the other pickers here).
   List<Widget> _collectionLayoutOption({
     required String title,
@@ -111,6 +138,15 @@ class _AttachmentPanelState extends State<AttachmentPanel> with ThemeHelpers {
                             subtitle: "Automatically saves all attachments to folders selected below",
                             backgroundColor: tileColor,
                             isThreeLine: true,
+                          )),
+                    if (kIsDesktop) const SettingsDivider(padding: EdgeInsets.only(left: 16.0)),
+                    if (kIsDesktop)
+                      Obx(() => SettingsTile(
+                            title: "Save Location",
+                            subtitle: "Saving attachments, exports and transcripts to ${_saveLocation.value}",
+                            backgroundColor: tileColor,
+                            isThreeLine: true,
+                            onTap: _pickSaveLocation,
                           )),
                     const SettingsDivider(padding: EdgeInsets.only(left: 16.0)),
                     Column(

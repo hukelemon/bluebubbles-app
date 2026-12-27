@@ -607,7 +607,7 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
             await file.create(recursive: true);
             await file.writeAsString(lines.join('\n'));
             Navigator.of(context, rootNavigator: true).pop();
-            showSnackbar("Success", "Saved transcript to the downloads folder", type: SnackbarType.success);
+            showSnackbar("Success", "Saved transcript to $filePath", type: SnackbarType.success);
           },
           onLongPress: () async {
             final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
@@ -727,7 +727,7 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
             await file.create(recursive: true);
             await file.writeAsBytes(await doc.save());
             Navigator.of(context, rootNavigator: true).pop();
-            showSnackbar("Success", "Saved transcript to the downloads folder", type: SnackbarType.success);
+            showSnackbar("Success", "Saved transcript to $filePath", type: SnackbarType.success);
           },
         ),
       ),

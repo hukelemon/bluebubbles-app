@@ -50,6 +50,9 @@ class Settings {
   final RxBool autoSave = false.obs;
   final RxString autoSavePicsLocation = "Pictures".obs;
   final RxString autoSaveDocsLocation = FilesystemService.androidDownloadsPath.obs;
+
+  /// Where desktop saves files. Empty for the default, see [FilesystemService.downloadsDirectory].
+  final RxString desktopSaveLocation = "".obs;
   final RxDouble previewImageQuality = 0.75.obs; // 0.25 to 1.0
   final RxBool autoOpenKeyboard = true.obs;
   final RxBool hideTextPreviews = false.obs;
@@ -373,6 +376,7 @@ class Settings {
       'autoSave': autoSave.value,
       'autoSavePicsLocation': autoSavePicsLocation.value,
       'autoSaveDocsLocation': autoSaveDocsLocation.value,
+      'desktopSaveLocation': desktopSaveLocation.value,
       'imageQuality': previewImageQuality.value,
       'autoOpenKeyboard': autoOpenKeyboard.value,
       'hideTextPreviews': hideTextPreviews.value,
@@ -546,6 +550,8 @@ class Settings {
         map['autoSavePicsLocation'] ?? SettingsSvc.settings.autoSavePicsLocation.value;
     SettingsSvc.settings.autoSaveDocsLocation.value =
         map['autoSaveDocsLocation'] ?? SettingsSvc.settings.autoSaveDocsLocation.value;
+    SettingsSvc.settings.desktopSaveLocation.value =
+        map['desktopSaveLocation'] ?? SettingsSvc.settings.desktopSaveLocation.value;
     SettingsSvc.settings.previewImageQuality.value =
         map['imageQuality']?.toDouble() ?? SettingsSvc.settings.previewImageQuality.value;
     SettingsSvc.settings.autoOpenKeyboard.value =
@@ -826,6 +832,7 @@ class Settings {
     s.autoSave.value = map['autoSave'] ?? false;
     s.autoSavePicsLocation.value = map['autoSavePicsLocation'] ?? "Pictures";
     s.autoSaveDocsLocation.value = map['autoSaveDocsLocation'] ?? FilesystemService.androidDownloadsPath;
+    s.desktopSaveLocation.value = map['desktopSaveLocation'] ?? "";
     s.previewImageQuality.value = map['imageQuality']?.toDouble() ?? 1.0;
     s.autoOpenKeyboard.value = map['autoOpenKeyboard'] ?? true;
     s.hideTextPreviews.value = map['hideTextPreviews'] ?? false;
