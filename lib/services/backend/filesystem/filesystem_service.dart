@@ -47,8 +47,7 @@ class FilesystemService {
       final chosen = SettingsSvc.settings.desktopSaveLocation.value;
       if (chosen.isNotEmpty && await Directory(chosen).exists()) return chosen;
       if (Platform.isWindows) {
-        // Asks Windows rather than assuming a path, since OneDrive often moves the desktop
-        final desktop = await PathProviderWindows().getPath(WindowsKnownFolder.Desktop);
+        final desktop = await _windowsDesktop();
         if (desktop != null && await Directory(desktop).exists()) return desktop;
       }
       filePath = (await getDownloadsDirectory())!.path;
@@ -56,6 +55,10 @@ class FilesystemService {
 
     return filePath;
   }
+
+  /// Asks Windows rather than assuming a path, since OneDrive often moves the desktop. The ID is
+  /// `WindowsKnownFolder.Desktop`, which the analyzer can't see: it reads that package's stub.
+  Future<String?> _windowsDesktop() => PathProviderWindows().getPath('{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}');
 
   /// The OS-managed system temporary directory (cached at init time).
   Directory get sysTemp => _sysTemp;
