@@ -1,4 +1,5 @@
 import 'package:bluebubbles/app/components/circle_progress_bar.dart';
+import 'package:bluebubbles/app/layouts/conversation_view/show_in_chat.dart';
 import 'package:bluebubbles/app/layouts/fullscreen_media/fullscreen_image.dart';
 import 'package:bluebubbles/app/layouts/fullscreen_media/fullscreen_video.dart';
 import 'package:bluebubbles/models/models.dart' show MessageReplyContext;
@@ -28,7 +29,8 @@ class ConversationFullscreenHolder extends StatefulWidget {
       this.replyMessage,
       this.replyPartIndex,
       this.galleryAttachments,
-      this.onOpenCollectionGallery});
+      this.onOpenCollectionGallery,
+      this.canShowInChat = false});
 
   final Chat? currentChat;
   final Attachment attachment;
@@ -46,6 +48,9 @@ class ConversationFullscreenHolder extends StatefulWidget {
   /// When set, shows a grid button that opens the enclosing media collection's gallery
   /// (see `MediaCollection.openGallery`). Called with this screen's context.
   final void Function(BuildContext context)? onOpenCollectionGallery;
+
+  /// Offers a button that opens the chat at the message the current item was sent in. For galleries outside the chat.
+  final bool canShowInChat;
 
   @override
   ConversationFullscreenHolderState createState() => ConversationFullscreenHolderState();
@@ -91,6 +96,12 @@ class ConversationFullscreenHolderState extends State<ConversationFullscreenHold
 
   void _openCollectionGallery() {
     widget.onOpenCollectionGallery!(context);
+  }
+
+  /// The message the item on screen was sent in, when it can be opened from here.
+  Message? get _messageToShow {
+    if (!widget.canShowInChat || widget.currentChat == null || currentIndex >= attachments.length) return null;
+    return attachments[currentIndex].message.target;
   }
 
   @override
@@ -173,7 +184,8 @@ class ConversationFullscreenHolderState extends State<ConversationFullscreenHold
                   backgroundColor: context.theme.colorScheme.surfaceContainerHighest,
                 ),
           backgroundColor: Colors.black,
-          body: FocusScope(
+          body: Stack(fit: StackFit.expand, children: [
+          FocusScope(
             child: Focus(
               focusNode: focusNode,
               autofocus: true,
@@ -426,6 +438,20 @@ class ConversationFullscreenHolderState extends State<ConversationFullscreenHold
               ),
             ),
           ),
+          if (showAppBar && _messageToShow != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 110,
+              child: Center(
+                child: FilledButton.icon(
+                  onPressed: () => showMessageInChat(context, widget.currentChat!, _messageToShow!),
+                  icon: Icon(iOS ? CupertinoIcons.chat_bubble_text : Icons.chat_outlined, size: 18),
+                  label: const Text("Show in chat"),
+                ),
+              ),
+            ),
+          ]),
         ),
       ),
     );

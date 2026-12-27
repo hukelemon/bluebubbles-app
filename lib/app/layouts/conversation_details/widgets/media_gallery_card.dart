@@ -450,6 +450,7 @@ class _ImageDisplayState extends State<ImageDisplay> {
           attachment: attachment,
           showInteractions: true,
           galleryAttachments: widget.galleryAttachments,
+          canShowInChat: widget.chat != null,
         );
       },
       closedBuilder: (_, openContainer) {

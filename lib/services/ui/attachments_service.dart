@@ -332,6 +332,9 @@ class AttachmentsService extends GetxService {
 
   static bool _isDocument(Attachment a) => a.mimeStart != 'image' && a.mimeStart != 'video';
 
+  /// The attachment's file, downloaded first if needed. Null when it can't be fetched. See [_resolveForSave].
+  Future<PlatformFile?> resolveFile(Attachment attachment) => _resolveForSave(attachment);
+
   /// How long [saveAllToDisk] waits on a download that is running but has stopped making progress before
   /// counting it as failed, so one stuck download can't hold back the rest of the batch and its summary.
   /// Downloads still queued behind others (at most two run at once) don't count down.

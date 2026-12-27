@@ -1,3 +1,4 @@
+import 'package:bluebubbles/app/layouts/conversation_details/chat_archive_export.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/chat_sync_dialog.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/pages/chat_stats/chat_stats_page.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/sync_time_range_dialog.dart';
@@ -525,6 +526,19 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
       _OptionRow(
         enabled: !kIsWeb,
         build: (context) => SettingsTile(
+          title: "Export Lifetime Archive",
+          subtitle: "Every message with its photos and videos, as a web page",
+          leading: const SettingsLeadingIcon(
+            iosIcon: CupertinoIcons.archivebox_fill,
+            materialIcon: Icons.archive_outlined,
+            containerColor: Colors.deepPurple,
+          ),
+          onTap: () => exportChatArchive(context, chat),
+        ),
+      ),
+      _OptionRow(
+        enabled: !kIsWeb,
+        build: (context) => SettingsTile(
           title: "Download Chat Transcript",
           subtitle: kIsDesktop
               ? "Left click for a plaintext transcript\nRight click for a PDF transcript"
@@ -536,7 +550,7 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
             containerColor: Colors.brown,
           ),
           onTap: () async {
-            final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6});
+            final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
             if (date == null) return;
             showDialog(
               context: context,
@@ -582,7 +596,7 @@ class _ChatOptionsState extends State<ChatOptions> with ThemeHelpers {
             showSnackbar("Success", "Saved transcript to the downloads folder", type: SnackbarType.success);
           },
           onLongPress: () async {
-            final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6});
+            final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
             if (date == null) return;
             showDialog(
               context: context,

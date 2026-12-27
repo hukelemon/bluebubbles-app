@@ -10,9 +10,11 @@ Future<DateTime?> showTimeframePicker(String title, BuildContext context,
     Map<String, int>? customTimeframes,
     Map<String, int>? additionalTimeframes,
     String? selectionSuffix,
-    bool useTodayYesterday = false}) async {
+    bool useTodayYesterday = false,
+    bool includeAllTime = false}) async {
   // Sort the selections by the value
-  Map<String, int> tfSelections = (customTimeframes ?? defaultTimeframes);
+  // Copied, or the additions would stay in the shared defaults and show up in every other picker
+  Map<String, int> tfSelections = {...(customTimeframes ?? defaultTimeframes)};
   tfSelections.addAll(additionalTimeframes ?? {});
   tfSelections = Map.fromEntries(tfSelections.entries.toList()..sort((e1, e2) => e1.value.compareTo(e2.value)));
 
@@ -94,13 +96,33 @@ Future<DateTime?> showTimeframePicker(String title, BuildContext context,
                 )));
       }).toList();
 
+      if (includeAllTime) {
+        selections.add(InkWell(
+          onTap: () => Navigator.of(dialogContext).pop(DateTime.fromMillisecondsSinceEpoch(0)),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 10.0),
+            decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: dialogContext.theme.dividerColor.withValues(alpha: 0.2)))),
+            child: Row(
+              children: [
+                Icon(Icons.all_inclusive, color: dialogContext.theme.colorScheme.secondary),
+                const SizedBox(width: 5),
+                Text("All Time",
+                    style: dialogContext.theme.textTheme.bodyLarge!.copyWith(fontWeight: FontWeight.w400)),
+              ],
+            ),
+          ),
+        ));
+      }
+
       // Add a custom date picker to the selections list
       selections.add(InkWell(
           onTap: () async {
             DateTime? finalDate = await showDatePicker(
                 context: dialogContext,
                 initialDate: DateTime.now().toLocal(),
-                firstDate: DateTime.now().toLocal().subtract(const Duration(days: 365)),
+                // The first iPhone; nothing in a chat is older
+                firstDate: presetsAhead ? DateTime.now().toLocal() : DateTime(2007),
                 lastDate: DateTime.now().toLocal().add(const Duration(days: 365)),
                 initialEntryMode: kIsDesktop ? DatePickerEntryMode.input : DatePickerEntryMode.calendar);
 

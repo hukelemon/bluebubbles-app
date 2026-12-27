@@ -322,7 +322,15 @@ class MessagesViewState extends State<MessagesView>
 
     // Find the target message in the current (pre-seeded) message list
     final targetMessage = _messages.firstWhereOrNull((m) => m.guid == guid);
-    if (targetMessage == null) return;
+    if (targetMessage == null) {
+      // Opened from the media gallery at a fairly recent message: load everything down to it. The first page can
+      // already be fetching older messages, and jumpToMessage's own load would be skipped while it does.
+      for (int i = 0; i < 100 && fetching && mounted; i++) {
+        await Future.delayed(const Duration(milliseconds: 50));
+      }
+      if (mounted) await jumpToMessage(guid);
+      return;
+    }
 
     // Load messages surrounding the search result
     final method = messageService.method == "local" ? SearchMethod.local : SearchMethod.network;

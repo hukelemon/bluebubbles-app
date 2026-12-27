@@ -1,4 +1,5 @@
 import 'package:bluebubbles/app/components/m3e/m3e.dart';
+import 'package:bluebubbles/app/layouts/conversation_details/chat_archive_export.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/chat_sync_dialog.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/pages/chat_stats/chat_stats_page.dart';
 import 'package:bluebubbles/app/layouts/conversation_details/dialogs/sync_time_range_dialog.dart';
@@ -460,6 +461,15 @@ class ExpressiveChatOptions extends StatelessWidget {
       _OptionRow(
         enabled: !kIsWeb,
         build: (context) => M3EListTile(
+          icon: Icons.archive_outlined,
+          title: "Export lifetime archive",
+          supportingText: "Every message with its photos and videos, as a web page",
+          onTap: () => exportChatArchive(context, chat),
+        ),
+      ),
+      _OptionRow(
+        enabled: !kIsWeb,
+        build: (context) => M3EListTile(
           icon: Icons.note_outlined,
           title: "Download chat transcript",
           supportingText: kIsDesktop ? "Left click for text, right click for PDF" : "Tap for text, hold for PDF",
@@ -585,7 +595,7 @@ class ExpressiveChatOptions extends StatelessWidget {
   }
 
   Future<void> _downloadTranscript(BuildContext context, {required bool asPdf}) async {
-    final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6});
+    final date = await showTimeframePicker("Select Timeframe", context, additionalTimeframes: {"6 Hours": 6}, includeAllTime: true);
     if (date == null || !context.mounted) return;
     showDialog(
       context: context,

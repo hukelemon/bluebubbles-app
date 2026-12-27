@@ -105,8 +105,12 @@ class _ChatSyncDialogState extends State<ChatSyncDialog> {
   }
 
   void onFinish([bool success = true]) {
-    if (success) Navigator.of(context).pop();
-    if (!success) setState(() {});
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() => errorCode = "Couldn't get every message from the server. Check the connection and try again.");
+    }
   }
 
   @override
