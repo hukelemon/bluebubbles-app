@@ -1,4 +1,8 @@
-# BlueBubbles
+# BlueBonk
+
+An unofficial Windows fork of [BlueBubbles](https://github.com/BlueBubblesApp/bluebubbles-app), not affiliated with or supported by the BlueBubbles team. It adds lifetime chat exports, search within a chat, and jumping from a photo to where it was sent. The original README follows.
+
+---
 
 BlueBubbles is an open-source, cross-platform ecosystem of apps that brings iMessage to Android, Windows, Linux, and the web. Send messages, media, reactions, and more — all from your non-Apple devices.
 

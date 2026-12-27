@@ -20,7 +20,7 @@
   - `store:` is deliberately absent from `pubspec.yaml` (msix forces store mode if present and can't be overridden via CLI); pass `--store` for the store build instead.
 - `bluebubbles_installer_script.iss` — Inno Setup installer definition
 - `CodeDependencies.iss` — installer dependency declarations
-- SignPath code signing is wired in `.github/workflows/desktop-builds.yml`: the app payload (`bluebubbles_app.exe` + bundled DLLs) is signed first, then the Inno installer and msix wrappers are signed (on tags or manual `sign=true`). So the binaries the user runs are signed regardless of which artifact they install.
+- SignPath code signing is wired in `.github/workflows/desktop-builds.yml`: the app payload (`bluebonk.exe` + bundled DLLs) is signed first, then the Inno installer and msix wrappers are signed (on tags or manual `sign=true`). So the binaries the user runs are signed regardless of which artifact they install.
 
 ## Key Flutter-Side Files for Windows
 - `lib/utils/window_effects.dart` — Mica/acrylic transparency (`flutter_acrylic`)
@@ -29,5 +29,5 @@
 - `lib/services/backend/sync/full_sync_manager.dart` — taskbar progress bar during sync
 
 ## Build
-Target: x64. Binary: `bluebubbles_app.exe`. CMake build system.
+Target: x64. Binary: `bluebonk.exe`. CMake build system.
 MSIX identity: `23344BlueBubbles.BlueBubbles`

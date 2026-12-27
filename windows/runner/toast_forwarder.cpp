@@ -10,7 +10,7 @@ namespace {
 
 // Keep in sync with _exeNotificationGuid in lib/services/backend/notifications/notifications_service.dart.
 constexpr CLSID kExeToastActivatorClsid = {
-    0x5963a68d, 0x695e, 0x4b6e, {0x95, 0x96, 0x42, 0x1c, 0x00, 0x53, 0xa0, 0x55}};
+    0x37b8a20b, 0xd297, 0x4a29, {0xb1, 0xba, 0x2e, 0x91, 0xef, 0xc5, 0xab, 0x4e}};
 
 // COM calls Activate right after the class object is registered; this only bounds a launch that never gets one.
 constexpr UINT kActivationTimeoutMs = 10000;

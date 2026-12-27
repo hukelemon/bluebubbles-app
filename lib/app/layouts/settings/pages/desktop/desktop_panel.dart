@@ -524,7 +524,7 @@ class _DesktopPanelState extends State<DesktopPanel> with ThemeHelpers, WindowLi
                                             top: size * 0.035,
                                             left: size * 0.106,
                                             child: Text(
-                                              "BlueBubbles",
+                                              appName,
                                               style: context.textTheme.bodyMedium!
                                                   .copyWith(fontSize: size * 0.0305, color: toast.text),
                                             ),

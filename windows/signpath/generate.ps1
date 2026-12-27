@@ -40,7 +40,7 @@ function Includes($names, $indent) {
 <?xml version="1.0" encoding="utf-8"?>
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>
-    <pe-file path="bluebubbles_app.exe">
+    <pe-file path="bluebonk.exe">
       <authenticode-sign />
     </pe-file>
     <pe-file-set>

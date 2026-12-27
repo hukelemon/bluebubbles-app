@@ -470,7 +470,7 @@ class SettingsService {
   Future<Release?> _findAppRelease(bool Function(Release release) test) async {
     final github = GitHub();
     try {
-      final releases = github.repositories.listReleases(RepositorySlug('bluebubblesapp', 'bluebubbles-app'));
+      final releases = github.repositories.listReleases(RepositorySlug('hukelemon', 'bluebubbles-app'));
       await for (final release in releases) {
         if (!(release.isDraft ?? false) && release.tagName != null && test(release)) return release;
       }
@@ -671,7 +671,7 @@ class SettingsService {
             ? "https://snapcraft.io/bluebubbles"
             : isFlatpak
             ? "https://flathub.org/apps/app.bluebubbles.BlueBubbles"
-            : updateInfo.latestRelease?.htmlUrl ?? "https://github.com/BlueBubblesApp/bluebubbles-app/releases";
+            : updateInfo.latestRelease?.htmlUrl ?? "https://github.com/hukelemon/bluebubbles-app/releases";
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       },
     );

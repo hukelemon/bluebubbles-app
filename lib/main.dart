@@ -169,7 +169,7 @@ Future<Null> initApp(bool bubble, List<String> arguments) async {
         /* ----- WINDOW INITIALIZATION ----- */
         await windowManager.ensureInitialized();
         await windowManager.setPreventClose(SettingsSvc.settings.closeToTray.value);
-        await windowManager.setTitle('BlueBubbles');
+        await windowManager.setTitle(appName);
         await Window.initialize();
         if (Platform.isWindows) {
           await Window.hideWindowControls();
@@ -205,7 +205,7 @@ Future<Null> initApp(bool bubble, List<String> arguments) async {
           }
           await PrefsSvc.desktop.setWindowDimensions(width: width, height: height);
 
-          await windowManager.setTitle('BlueBubbles');
+          await windowManager.setTitle(appName);
           if (arguments.firstOrNull != "minimized") {
             await windowManager.show();
           } else {
@@ -344,7 +344,7 @@ class Main extends StatelessWidget {
       initial: savedThemeMode ?? AdaptiveThemeMode.system,
       builder: (theme, darkTheme) => GetMaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'BlueBubbles',
+        title: appName,
         theme: theme.withEmojiFallback.copyWith(
           appBarTheme: theme.appBarTheme.copyWith(elevation: 0.0),
           dialogTheme: DialogThemeData(
@@ -712,7 +712,7 @@ void initSystemTray() {
 
   // The icon reaches the panel as pixel data, so a path inside the flatpak or snap sandbox works.
   trayIcon.icon = ImageAsset.fromAsset(Platform.isWindows ? 'assets/icon/icon.ico' : 'assets/icon/icon.png');
-  trayIcon.setTooltip("BlueBubbles");
+  trayIcon.setTooltip(appName);
   trayIcon.setContextMenuTrigger(ContextMenuTrigger.rightClicked);
   trayIcon.addListener((event) async {
     if (event is TrayIconClickedEvent) await showAndFocusWindow();

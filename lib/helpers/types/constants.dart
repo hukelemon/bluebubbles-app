@@ -373,7 +373,7 @@ final RegExp emojiRegex = () {
 
 const bigEmojiScaleFactor = 3.0;
 
-const appName = "BlueBubbles";
+const appName = "BlueBonk";
 
 const randomAvatarBackgroundColors = [
   // Pinks

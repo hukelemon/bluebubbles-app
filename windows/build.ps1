@@ -10,7 +10,7 @@
 #   windows\bluebubbles-store.msix      (Build/All) MS Store submission only — not attached to releases
 #   windows\bluebubbles.msix            (Package/All) directly-distributed, unsigned; SignPath signs it in CI
 #                                       (only when SIGNED_MSIX_PUBLISHER is set)
-#   windows\bluebubbles_installer.exe   (Package/All)
+#   windows\bluebonk_installer.exe   (Package/All)
 param(
     [ValidateSet('All', 'Build', 'Package')]
     [string]$Phase = 'All'
@@ -156,7 +156,7 @@ if ($Phase -ne 'Build') {
     # Compile the Inno Setup installer
     Invoke-Checked @($iscc) 'windows\bluebubbles_installer_script.iss'
 
-    $hashTargets = @('windows\bluebubbles_installer.exe')
+    $hashTargets = @('windows\bluebonk_installer.exe')
     if (Test-Path 'windows\bluebubbles.msix') { $hashTargets += 'windows\bluebubbles.msix' }
     Get-FileHash $hashTargets -Algorithm SHA256 | Format-List Path, Hash
 }

@@ -92,7 +92,8 @@ class NotificationsService {
   /// DO NOT CHANGE THESE
   static const String _storeMsixNotificationGuid = '1c09a4af-0327-4a79-a0f3-a1404df74ed1';
   static const String _sideloadMsixNotificationGuid = '68c6675d-9acf-4098-b539-20b5792427b5';
-  static const String _exeNotificationGuid = '5963a68d-695e-4b6e-9596-421c0053a055';
+  // BlueBonk's own, so its notifications don't open an installed BlueBubbles
+  static const String _exeNotificationGuid = '37b8a20b-d297-4a29-b1ba-2e91efc5ab4e';
 
   static String get windowsNotificationGuid => isStoreMsix
       ? _storeMsixNotificationGuid
@@ -113,7 +114,7 @@ class NotificationsService {
           android: const AndroidInitializationSettings('ic_stat_icon'),
           linux: const LinuxInitializationSettings(defaultActionName: 'Open'),
           windows: WindowsInitializationSettings(
-            appName: 'BlueBubbles',
+            appName: appName,
             appUserModelId: windowsNotificationGuid,
             guid: windowsNotificationGuid,
             iconPath: join(

@@ -38,7 +38,7 @@ using std::min;
 
 namespace {
 
-constexpr wchar_t kSplashClassName[] = L"BlueBubblesSplashWindow";
+constexpr wchar_t kSplashClassName[] = L"BlueBonkSplashWindow";
 
 // Logical (96-DPI) layout; scaled per-monitor. 4:3 window (360x480) matching the
 // Linux splash. Content tops are within a kContentH-tall box that is centered
@@ -87,7 +87,7 @@ constexpr int kSlowHeight = 18;
 constexpr int kSlowFont = 11;
 constexpr wchar_t kSlowLine1[] = L"Taking longer than usual?";
 constexpr wchar_t kSlowLine2[] = L"Click here to report it.";
-constexpr wchar_t kSlowUrl[] = L"https://github.com/BlueBubblesApp/bluebubbles-app/issues/new/choose";
+constexpr wchar_t kSlowUrl[] = L"https://github.com/hukelemon/bluebubbles-app/issues/new/choose";
 
 constexpr UINT_PTR kTimerId = 1;
 constexpr UINT WM_SPLASH_STATUS = WM_APP + 1;
