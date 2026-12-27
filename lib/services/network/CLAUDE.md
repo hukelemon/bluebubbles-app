@@ -35,7 +35,8 @@ sub-service instances. Each sub-service lives in `api/` and handles one domain a
   - routes that answer only once iMessage has acted (sends, tapbacks, edits, unsends, `chat/new`) wait
     `MessageApi.awaitsIMessageTimeout` (5m15s) to receive, via `_awaitsIMessage` in `message_api.dart`
   - uploads (`sendAttachment`, every `sendAttachmentChunked` slice, `attachment.upload`) take `sendTimeout * 12`;
-    large downloads (attachments, icons, contacts, iCloud) take `receiveTimeout * 12`
+    large downloads (attachments, icons, contacts, iCloud) take `receiveTimeout * 12`, and so do chat and message
+    pages requested with `forSync`
 
 **Adding a new endpoint:**
 1. Find the right sub-service in `api/` (or add a new file for a new domain)

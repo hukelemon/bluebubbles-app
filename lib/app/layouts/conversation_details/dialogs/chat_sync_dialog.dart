@@ -54,6 +54,7 @@ class _ChatSyncDialogState extends State<ChatSyncDialog> {
           before: widget.end.millisecondsSinceEpoch,
           offset: offset,
           limit: batchSize,
+          forSync: true,
         ))
             .cast<Map<String, dynamic>>();
 

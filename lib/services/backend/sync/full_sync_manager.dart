@@ -73,7 +73,11 @@ class FullSyncManager extends SyncManager {
       if (kIsDesktop && Platform.isWindows) {
         await WindowsTaskbar.setProgressMode(TaskbarProgressMode.normal);
       }
-      await for (final chatEvent in streamChatPages(totalChats)) {
+      // Finding last messages makes the server go through every message it has, once per page, so only ask when the
+      // time filter needs them, and then all at once. Syncing a chat's messages sets its last message anyway.
+      final needsLastMessage = syncTimeFilter != null || kIsWeb;
+      await for (final chatEvent in streamChatPages(totalChats,
+          batchSize: needsLastMessage ? (totalChats ?? 1000) : 200, withLastMessage: needsLastMessage)) {
         double chatProgress = chatEvent.progress;
         List<Chat> newChats = chatEvent.chats;
         int filteredInBatch = chatEvent.filteredCount;
@@ -195,7 +199,7 @@ class FullSyncManager extends SyncManager {
     return completer!.future;
   }
 
-  Stream<ChatSyncPage> streamChatPages(int? count, {int batchSize = 200}) async* {
+  Stream<ChatSyncPage> streamChatPages(int? count, {int batchSize = 200, bool withLastMessage = true}) async* {
     // Set some default sync values
     int batches = 1;
     int countPerBatch = batchSize;
@@ -214,12 +218,13 @@ class FullSyncManager extends SyncManager {
           offset: i * countPerBatch,
           limit: countPerBatch,
           sort: kIsWeb ? "lastmessage" : null,
-          withQuery: ["lastMessage"]);
+          withQuery: [if (withLastMessage) "lastMessage"],
+          forSync: true);
 
       dynamic data = chatPage.data;
       if (chatPage.statusCode != 200) {
         throw ChatRequestException(
-            '${data["error"]?["type"] ?? "API_ERROR"}: data["message"] ?? data["error"]["message"]}');
+            '${data["error"]?["type"] ?? "API_ERROR"}: ${data["error"]?["message"] ?? data["message"]}');
       }
 
       // Convert the returned chat dictionaries to a list of Chat Objects
@@ -268,12 +273,13 @@ class FullSyncManager extends SyncManager {
           before: endTimestamp,
           offset: i * countPerBatch,
           limit: countPerBatch,
+          forSync: true,
           withQuery: "attachments,handle,message.attributedBody,message.messageSummaryInfo,message.payloadData"
               "${SettingsSvc.serverDetails.isV2Server ? ",message.appPayload" : ""}");
       dynamic data = messagePage.data;
       if (messagePage.statusCode != 200) {
         throw MessageRequestException(
-            '${data["error"]?["type"] ?? "API_ERROR"}: data["message"] ?? data["error"]["message"]}');
+            '${data["error"]?["type"] ?? "API_ERROR"}: ${data["error"]?["message"] ?? data["message"]}');
       }
 
       // Convert the returned chat dictionaries to a list of Chat Objects

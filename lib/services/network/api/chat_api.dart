@@ -8,6 +8,11 @@ class ChatApi {
 
   ChatApi(this._svc);
 
+  /// For syncs, which make the server read a lot from disk. A Mac with a large history on a slow drive takes well past
+  /// the usual timeout, and answers nothing else until it's done.
+  Options? _syncOptions(bool forSync) =>
+      forSync ? Options(receiveTimeout: _svc.dio.options.receiveTimeout! * 12) : null;
+
   /// Query the chat DB. Use [withQuery] to specify what you would like in the
   /// response or how to query the DB.
   ///
@@ -17,6 +22,7 @@ class ChatApi {
     int offset = 0,
     int limit = 100,
     String? sort,
+    bool forSync = false,
     CancelToken? cancelToken,
   }) async {
     return _svc.runApiGuarded(() async {
@@ -24,6 +30,7 @@ class ChatApi {
         "${_svc.apiRoot}/chat/query",
         queryParameters: _svc.buildQueryParams(),
         data: {"with": withQuery, "offset": offset, "limit": limit, "sort": sort},
+        options: _syncOptions(forSync),
         cancelToken: cancelToken,
       );
       return _svc.returnSuccessOrError(response);
@@ -43,11 +50,13 @@ class ChatApi {
     int? after,
     int offset = 0,
     int limit = 100,
+    bool forSync = false,
     CancelToken? cancelToken,
   }) async {
     return _svc.runApiGuarded(() async {
       final response = await _svc.dio.get(
         "${_svc.apiRoot}/chat/$guid/message",
+        options: _syncOptions(forSync),
         queryParameters: _svc.buildQueryParams(
             {"with": withQuery, "sort": sort, "before": before, "after": after, "offset": offset, "limit": limit}),
         cancelToken: cancelToken,

@@ -984,7 +984,8 @@ class ChatsService {
       int limit = 25,
       String sort = "DESC",
       int? after,
-      int? before}) async {
+      int? before,
+      bool forSync = false}) async {
     Completer<List<dynamic>> completer = Completer();
     final withQuery = <String>[
       "message.attributedBody",
@@ -997,7 +998,13 @@ class ChatsService {
 
     HttpSvc.chat
         .getMessages(guid,
-            withQuery: withQuery.join(","), offset: offset, limit: limit, sort: sort, after: after, before: before)
+            withQuery: withQuery.join(","),
+            offset: offset,
+            limit: limit,
+            sort: sort,
+            after: after,
+            before: before,
+            forSync: forSync)
         .then((response) {
       if (!completer.isCompleted) completer.complete(response.data["data"]);
     }).catchError((err) {
